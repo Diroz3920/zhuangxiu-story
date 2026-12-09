@@ -1,0 +1,330 @@
+{
+  "version": "1.2.0",
+  "level": 1,
+  "description": "底部常驻“灵机一动（突然想到）”配置：阶段初解锁、跨阶段过期（maxStage），提前安排后可在本阶段核心事件卡中解锁专属破局选项。",
+  "disclaimer": "增项参考价格基于 90㎡ 刚需房常见市场均价估算，各地人工与品牌差价较大，实际请以当地报价与合同为准。",
+  "upgrades": [
+    {
+      "id": "upg_s1_inspector",
+      "unlockStage": 1,
+      "maxStage": 1,
+      "name": "突然想到：先约个独立验房师，拿钥匙当天一起上楼？",
+      "tagline": "提前单约带全套仪器的独立师傅一对一细查，直接省去后面找人拼团的折腾，查出毛病当场找开发商免费修。",
+      "cost": 450,
+      "effects": {
+        "quality": 8,
+        "sanity": 5,
+        "partnerHarmony": 2,
+        "addTags": [
+          "pro_inspected"
+        ]
+      },
+      "proNote": "第三方验房师通常会系统核查空鼓、垂直平整度、水电通断、相位及门窗密封性，并出具纸质整改单。",
+      "obsoleteAfterEvents": [
+        "lv1_s1_02"
+      ]
+    },
+    {
+      "id": "upg_s2_contract_audit",
+      "unlockStage": 2,
+      "maxStage": 2,
+      "name": "突然想到：提前约好懂行朋友，拿到报价单第一时间让他把关？",
+      "tagline": "花点小钱请喝顿茶提前打个招呼，等装修公司拿出报价单立马发给他揪漏项和文字坑。",
+      "cost": 600,
+      "effects": {
+        "quality": 4,
+        "sanity": 5,
+        "addTags": [
+          "contract_audited"
+        ]
+      },
+      "proNote": "重点核对水电预估与结算方式、主材品牌型号规格、增项上限约定及节点验收付款比例。",
+      "obsoleteAfterEvents": [
+        "lv1_s2_03"
+      ]
+    },
+    {
+      "id": "upg_s3_door_protection",
+      "unlockStage": 3,
+      "maxStage": 3,
+      "name": "突然想到：开工前先备好加厚护门垫，进料前把防盗门和过道裹严实？",
+      "tagline": "提前网购好加厚保护膜和护角放工地，拉沙子拉砖进门前直接贴上，不怕磕花门赔钱。",
+      "cost": 350,
+      "effects": {
+        "quality": 3,
+        "foremanPatience": 3,
+        "sanity": 3,
+        "addTags": [
+          "door_protected"
+        ]
+      },
+      "proNote": "成品保护应覆盖防盗门内外侧、入户地面及公共过道转角，同时封堵原始下水口防建渣掉入。",
+      "obsoleteAfterEvents": [
+        "lv1_s3_03"
+      ]
+    },
+    {
+      "id": "upg_s4_steel_mesh",
+      "unlockStage": 4,
+      "maxStage": 4,
+      "name": "突然想到：提前跟师傅打好招呼，待会砌新墙加钢筋挂防裂网？",
+      "tagline": "趁还没开始砌墙先把辅料备齐谈好，新墙老墙咬合紧实，以后刷完漆不容易裂大口子。",
+      "cost": 900,
+      "effects": {
+        "quality": 6,
+        "sanity": 2,
+        "addTags": [
+          "wall_reinforced"
+        ]
+      },
+      "proNote": "新旧墙体交界处植拉结筋、顶部斜砌蜈蚣脚并在批荡前挂防裂钢丝网，可显著降低开裂风险。",
+      "obsoleteAfterEvents": [
+        "lv1_s4_04"
+      ]
+    },
+    {
+      "id": "upg_s5_pre_filter",
+      "unlockStage": 5,
+      "maxStage": 5,
+      "name": "突然想到：水电进场前先备个入户过滤泥沙的，顺手装总管上？",
+      "tagline": "趁水工马上改总水管，提前买好过滤件一并装上，把铁锈泥沙挡在门外，花洒热水器更耐用。",
+      "cost": 800,
+      "effects": {
+        "quality": 5,
+        "sanity": 3,
+        "addTags": [
+          "has_pre_filter"
+        ]
+      },
+      "proNote": "建议选择带防爆铜头、40微米精度及反冲洗功能的前置过滤器，并预留检修空间与排水路径。",
+      "obsoleteAfterEvents": [
+        "lv1_s5_05"
+      ]
+    },
+    {
+      "id": "upg_s5_dedicated_lines",
+      "unlockStage": 5,
+      "maxStage": 5,
+      "name": "突然想到：提前叮嘱电工，厨房大电器和冰箱一定单独拉专线？",
+      "tagline": "布线前先把专线料钱补到位，以后出远门拉总闸冰箱照常通电，厨房大电器全开也不跳闸。",
+      "cost": 1500,
+      "effects": {
+        "quality": 6,
+        "sanity": 4,
+        "addTags": [
+          "dedicated_power_lines"
+        ]
+      },
+      "proNote": "冰箱单独一路空开，厨房及卫生间大功率回路建议采用 4 平方铜线并合理匹配漏电保护开关。",
+      "obsoleteAfterEvents": [
+        "lv1_s5_04",
+        "lv1_s5_05"
+      ]
+    },
+    {
+      "id": "upg_s6_epoxy_grout",
+      "unlockStage": 6,
+      "maxStage": 6,
+      "name": "突然想到：提前约好防霉耐脏填缝，等砖贴完晾干直接做上？",
+      "tagline": "趁瓦工阶段提前定好靠谱填缝师傅和配色，省得后面被扫楼推销忽悠，厨卫砖缝几年不发黑。",
+      "cost": 2000,
+      "effects": {
+        "quality": 6,
+        "partnerHarmony": 4,
+        "styleDelta": {
+          "modern": 2,
+          "cream": 2
+        },
+        "addTags": [
+          "epoxy_grout"
+        ]
+      },
+      "proNote": "厨卫潮湿区优先选用耐黄变、防霉等级高的环氧彩砂或聚脲美缝，施工前需确保砖缝干燥清洁。",
+      "obsoleteAfterEvents": [
+        "lv1_s6_06"
+      ]
+    },
+    {
+      "id": "upg_s6_odor_drain",
+      "unlockStage": 6,
+      "maxStage": 6,
+      "name": "突然想到：贴砖封顶前先把防臭地漏和厨房防串味挡板买齐？",
+      "tagline": "提前网购好大牌配件放工地，瓦工贴砖和后面装烟机直接顺手装上，卫生间不返臭、厨房不串烟。",
+      "cost": 480,
+      "effects": {
+        "quality": 6,
+        "sanity": 4,
+        "addTags": [
+          "anti_odor_upgraded"
+        ]
+      },
+      "proNote": "淋浴区宜用深水封或大流量重力翻板地漏，洗衣机位需专用防溢接头；厨房烟道口应装金属密封止逆阀。",
+      "obsoleteAfterEvents": [
+        "lv1_s9_04"
+      ]
+    },
+    {
+      "id": "upg_s7_ceiling_light",
+      "unlockStage": 7,
+      "maxStage": 7,
+      "name": "突然想到：木工进场前顺手加一圈极简边吊配暖光槽？",
+      "tagline": "不压层高还显精致，趁木工开干前把方案补进去，晚上只开一圈暖灯带氛围感拉满。",
+      "cost": 2800,
+      "effects": {
+        "quality": 4,
+        "partnerHarmony": 5,
+        "styleDelta": {
+          "modern": 3,
+          "cream": 3
+        },
+        "addTags": [
+          "double_eyelid_ceiling"
+        ]
+      },
+      "proNote": "90㎡ 刚需房层高有限，错层双眼皮石膏板吊顶既能藏灯带与窗帘盒，又不易积灰且节省成本。",
+      "obsoleteAfterEvents": [
+        "lv1_s7_02",
+        "lv1_s7_03"
+      ]
+    },
+    {
+      "id": "upg_s7_enf_board",
+      "unlockStage": 7,
+      "maxStage": 7,
+      "name": "突然想到：下定制柜单前，把卧室衣柜板材升个更环保的？",
+      "tagline": "天天关门睡觉的卧室柜子，趁还没排产把板材环保等级升一档，气味小、散味快更踏实。",
+      "cost": 3500,
+      "effects": {
+        "quality": 8,
+        "sanity": 5,
+        "partnerHarmony": 3,
+        "styleDelta": {
+          "wood": 2
+        },
+        "addTags": [
+          "enf_board"
+        ]
+      },
+      "proNote": "除关注板材本身的国标环保等级（如 ENF 级）外，更需关注封边工艺（如 PUR/激光封边）与胶粘剂质量。",
+      "obsoleteAfterEvents": [
+        "lv1_s7_06"
+      ]
+    },
+    {
+      "id": "upg_s8_washable_paint",
+      "unlockStage": 8,
+      "maxStage": 8,
+      "name": "突然想到：刷墙前先把全屋漆升级成耐擦洗、没啥味儿的？",
+      "tagline": "趁油工还没兑漆上墙，提前备齐大牌配套底漆和耐擦洗净味面漆，以后蹭脏湿布一擦就掉。",
+      "cost": 1800,
+      "effects": {
+        "quality": 6,
+        "sanity": 4,
+        "styleDelta": {
+          "cream": 2,
+          "wood": 1
+        },
+        "addTags": [
+          "washable_paint"
+        ]
+      },
+      "proNote": "建议核对桶身执行的国标（如 GB 18582）及耐擦洗次数，调色墙漆尽量保留色号与少量余漆备用补漆。",
+      "obsoleteAfterEvents": [
+        "lv1_s8_04",
+        "lv1_s8_06"
+      ]
+    },
+    {
+      "id": "upg_s9_smart_lock",
+      "unlockStage": 9,
+      "maxStage": 11,
+      "name": "突然想到：入户门顺手换把指纹密码锁？",
+      "tagline": "倒垃圾拿快递再也不用翻包找钥匙，彻底告别穿睡衣把自己锁门外的社死瞬间。",
+      "cost": 1200,
+      "effects": {
+        "sanity": 6,
+        "partnerHarmony": 4,
+        "styleDelta": {
+          "modern": 2
+        },
+        "addTags": [
+          "smart_lock"
+        ]
+      },
+      "proNote": "选购时注意核对原有门体锁体规格、是否带天地钩以及 C 级锁芯和应急物理钥匙孔配置。",
+      "obsoleteAfterEvents": [
+        "lv1_s11_06"
+      ]
+    },
+    {
+      "id": "upg_s9_soft_close_hardware",
+      "unlockStage": 9,
+      "maxStage": 9,
+      "name": "突然想到：安装柜门前把合页滑轨全换静音带缓冲的？",
+      "tagline": "趁安装师傅还没拧螺丝，提前备好阻尼五金，半夜拿衣服再也不会“砰”一声吓醒对象。",
+      "cost": 1500,
+      "effects": {
+        "quality": 6,
+        "partnerHarmony": 3,
+        "styleDelta": {
+          "vintage": 1,
+          "wood": 1
+        },
+        "addTags": [
+          "premium_hardware"
+        ]
+      },
+      "proNote": "柜体使用寿命很大程度取决于五金件，阻尼铰链与三节静音缓冲滑轨在厨卫高湿区宜选防锈不锈钢材质。",
+      "obsoleteAfterEvents": [
+        "lv1_s9_05"
+      ]
+    },
+    {
+      "id": "upg_s10_curtains_upgrade",
+      "unlockStage": 10,
+      "maxStage": 11,
+      "name": "突然想到：窗帘补一笔配遮光布加柔光白纱？",
+      "tagline": "周末睡懒觉一点不透光，白天拉上白纱整个客厅柔柔亮亮特别出片。",
+      "cost": 2200,
+      "effects": {
+        "sanity": 4,
+        "partnerHarmony": 5,
+        "styleDelta": {
+          "cream": 3,
+          "wood": 2,
+          "vintage": 1
+        },
+        "addTags": [
+          "blackout_curtains"
+        ]
+      },
+      "proNote": "卧室宜选黑丝夹层物理遮光布（遮光率 85%~95% 以上），褶皱倍数一般 1.8~2 倍性价比最佳，注意确认辅料是否单算。",
+      "obsoleteAfterEvents": [
+        "lv1_s10_01",
+        "lv1_s10_02"
+      ]
+    },
+    {
+      "id": "upg_s11_lazy_appliance_set",
+      "unlockStage": 11,
+      "maxStage": 11,
+      "name": "突然想到：咬咬牙把洗碗机和扫拖机一块配齐？",
+      "tagline": "谁洗碗谁拖地再也不用猜拳拌嘴，花四千二买未来十年的家庭和平太值了。",
+      "cost": 4200,
+      "effects": {
+        "sanity": 8,
+        "partnerHarmony": 10,
+        "styleDelta": {
+          "modern": 2
+        },
+        "addTags": [
+          "lazy_appliances"
+        ]
+      },
+      "proNote": "若装洗碗机与上下水版扫拖机器人，需在水电阶段提前确认橱柜高度、给排水口位置及插座预留。",
+      "obsoleteAfterEvents": [
+        "lv1_s11_06"
+      ]
+    }
+  ]
+}

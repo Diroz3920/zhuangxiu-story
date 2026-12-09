@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>装修物语 · 8 套 Boss 验收小游戏独立试玩台</title>
+  <link rel="stylesheet" href="./src/ui/demo.css" />
+  <style>
+    .demo-hub {
+      padding: 14px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .demo-hub-head {
+      padding: 12px 12px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .demo-hub-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .demo-hub-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .demo-game-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 10px 8px 9px;
+      border-radius: 9px;
+      border: 2px solid var(--line-warm);
+      background: linear-gradient(180deg, #fcf5e6 0%, #f1e0c0 100%);
+      color: var(--ink);
+      cursor: pointer;
+      text-align: center;
+      box-shadow: inset 0 1.5px 0 #fffdf8, 0 3px 0 rgba(62, 39, 35, 0.25);
+      transition: transform 0.08s ease, border-color 0.12s ease;
+    }
+    .demo-game-btn:hover {
+      border-color: var(--primary-dark);
+      background: linear-gradient(180deg, #fff8eb 0%, #fae3be 100%);
+    }
+    .demo-game-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(62, 39, 35, 0.25);
+    }
+    .demo-game-num {
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff6e0;
+      background: #8a5630;
+      border: 1px solid #3e2723;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .demo-game-ico {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      display: block;
+    }
+    .demo-game-name {
+      font-size: 12.5px;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+    .demo-game-tag {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .demo-back-link {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      margin-top: auto;
+      padding: 9px 12px;
+      font-size: 12.5px;
+    }
+    .demo-modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="phone-shell">
+    <main class="demo-hub">
+      <div class="memo-card demo-hub-head">
+        <div class="tape-strip tape-top-center"></div>
+        <div class="demo-hub-title">
+          <img class="boss-badge-ico pixel-sprite" src="./assets/boss/common/badge_tool.png" alt="" />
+          <span>《装修物语》8 套 Boss 小游戏试玩台</span>
+        </div>
+        <p class="demo-hub-sub">点击任意一关立即单独开玩，支持提示、倒计时、音效与随时重玩</p>
+      </div>
+
+      <div id="demo-grid" class="demo-grid"></div>
+
+      <a href="./" class="btn-pixel-ghost demo-back-link">← 返回《装修物语》完整主游戏</a>
+    </main>
+
+    <!-- 复用与主游戏完全一致的 16-bit Boss 弹窗结构 -->
+    <div id="modal-boss" class="modal hidden">
+      <div class="modal-sheet boss-sheet">
+        <div class="boss-head">
+          <div class="boss-title-wrap">
+            <img class="boss-badge-ico pixel-sprite" src="./assets/boss/common/badge_tool.png" alt="" />
+            <h3 id="boss-title">阶段 Boss 突击验收</h3>
+          </div>
+          <span id="boss-timer" class="boss-timer">
+            <img class="boss-timer-ico pixel-sprite" src="./assets/boss/common/hourglass.png" alt="" />
+            <em id="boss-timer-val">25s</em>
+          </span>
+        </div>
+        <p id="boss-subtitle" class="sheet-tip boss-subtitle"></p>
+        <div id="boss-modifiers" class="boss-modifiers"></div>
+
+        <div class="boss-hud">
+          <div class="boss-hud-counters">
+            <span class="boss-counter-item">待揪隐患 <strong id="boss-left" class="boss-flip-num">3</strong></span>
+            <span class="boss-counter-item">剩余容错 <strong id="boss-mistakes" class="boss-flip-num">2</strong></span>
+          </div>
+          <button id="btn-boss-hint" type="button" class="btn-boss-hint">
+            <img class="boss-inline-ico pixel-sprite" src="./assets/boss/common/icon_hint_bulb.png" alt="" />
+            <span>提示 (<em id="boss-hints-left">2</em>)</span>
+          </button>
+        </div>
+
+        <div id="boss-stage" class="boss-stage"></div>
+        <div id="boss-result-bar" class="boss-result-bar hidden"></div>
+
+        <div class="demo-modal-actions">
+          <button id="btn-demo-replay" type="button" class="btn-pixel-primary btn-sm">🔄 重玩本关</button>
+          <button id="btn-demo-close" type="button" class="btn-pixel-ghost btn-sm">📋 切换其他关</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { mountBossMinigame } from './src/ui/BossMinigames.js';
+
+    const BOSS_PRESETS = [
+      {
+        id: '01',
+        minigameType: 'pressure_gauge',
+        title: '水管打压保压盯表',
+        subtitle: '盯紧黄铜打压表！稳压时切勿误按，指针掉入红区瞬间立即抓拍留证。',
+        tag: '水电验收 · 动态指针',
+        icon: './assets/boss/game_01/gauge_dial.png',
+        totalHazards: 3,
+        maxMistakes: 2,
+        timeLimitSec: 30,
+        hintsAvailable: 2,
+        modifiers: [
+          { type: 'buff', text: '发量充沛：容错 2 次' },
+          { type: 'debuff', text: '工长在旁催促干扰' },
+        ],
+      },
+      {
+        id: '02',
+        minigameType: 'breaker_panel',
+        title: '强弱电回路拉闸排查',
+        subtitle: '点击空开拉闸或按 [T] 测漏保，观察上方户型电路灯珠亮灭，揪出串线或失灵回路！',
+        tag: '水电验收 · 电路联动图',
+        icon: './assets/boss/game_02/breaker_on.png',
+        totalHazards: 3,
+        maxMistakes: 2,
+        timeLimitSec: 32,
+        hintsAvailable: 2,
+        modifiers: [
+          { type: 'buff', text: '自带相位验电笔' },
+          { type: 'debuff', text: '误标正常回路扣容错' },
+        ],
+      },
+      {
+        id: '03',
+        minigameType: 'waterproof_stakeout',
+        title: '48h 闭水蓄水盯梢',
+        subtitle: '阶段 1 长按蓄水至 2~3cm 绿区；阶段 2 快进盯梢 48h，叫停楼下真漏水、抓拍门缝工长偷加水！',
+        tag: '防水验收 · 双层剖面盯梢',
+        icon: './assets/boss/game_03/clock_48h.png',
+        totalHazards: 3,
+        maxMistakes: 2,
+        timeLimitSec: 36,
+        hintsAvailable: 2,
+        modifiers: [
+          { type: 'buff', text: '精准定标 2~3cm 绿区' },
+          { type: 'debuff', text: '谨防蒸发误判与工长偷加水' },
+        ],
+      },
+      {
+        id: '04',
+        minigameType: 'hollow_hammer',
+        title: '响鼓锤敲砖辨空鼓',
+        subtitle: '请开声音！在“敲砖听声”模式下轻敲 3×3 瓷砖墙听音辨别，再切换“标记空鼓砖”盖旗确认。',
+        tag: '瓦工验收 · 纯听声辨砖',
+        icon: './assets/boss/game_04/hammer.png',
+        totalHazards: 3,
+        maxMistakes: 2,
+        timeLimitSec: 35,
+        hintsAvailable: 2,
+        modifiers: [
+          { type: 'buff', text: '敲砖听声不扣容错' },
+          { type: 'debuff', text: '误标实心好砖扣容错' },
+        ],
+      },
+      {
+        id: '05',
+        minigameType: 'ruler_gap',
+        title: '靠尺贴墙查缝隙平整度',
+        subtitle: '切换 5 处墙面观察水平靠尺液泡：压过红线即超标！选齐全部超标墙面后点确认验收。',
+        tag: '油工验收 · 动态液泡尺',
+        icon: './assets/boss/game_05/spirit_level_ruler.png',
+        totalHazards: 3,
+        maxMistakes: 2,
+        timeLimitSec: 32,
+        hintsAvailable: 2,
+        modifiers: [
+          { type: 'buff', text: '2 米铝合金靠尺就位' },
+          { type: 'debuff', text: '定制柜靠墙位严苛' },
+        ],
+      },
+      {
+        id: '06',
+        minigameType: 'sidelight_wall',
+        title: '侧向强光灯照墙面找瑕疵',
+        subtitle: '先关主灯！拖动左右滑轨停靠侧光灯拉出流坠/沙眼阴影，开顶面洗墙射灯照出波浪纹，点中贴美纹纸！',
+        tag: '油漆验收 · 侧光拉影贴标',
+        icon: './assets/boss/game_06/work_light.png',
+        totalHazards: 5,
+        maxMistakes: 2,
+        timeLimitSec: 42,
+        hintsAvailable: 2,
+        modifiers: [
+          { type: 'buff', text: '左右滑轨停靠单手友好' },
+          { type: 'debuff', text: '主灯开启会冲平阴影' },
+        ],
+      },
+      {
+        id: '07',
+        minigameType: 'bill_audit',
+        title: '竣工结算单逐条找茬',
+        subtitle: '不限时精核！可随时翻看【核对原始清单】，划掉无中生有、离谱虚报或甩锅返工项，别误划正规项！',
+        tag: '竣工结算 · 动态纸质审单',
+        icon: './assets/boss/game_07/magnifier.png',
+        totalHazards: 3,
+        maxMistakes: 2,
+        noTimer: true,
+        timeLimitSec: null,
+        hintsAvailable: 2,
+        modifiers: [
+          { type: 'buff', text: '不限时精核 · 随时翻看原始清单' },
+          { type: 'debuff', text: '误划正规项扣容错' },
+        ],
+      },
+      {
+        id: '08',
+        minigameType: 'hardware_inspect',
+        title: '交房日通电通水总验收',
+        subtitle: '先拉下【合上总电闸】与【打开总水阀】启动全屋设备，再点击揪出 4 处运转异常的隐患！',
+        tag: '终极验收 · 通电通水试运行',
+        icon: './assets/boss/game_08/glass_3c.png',
+        totalHazards: 4,
+        maxMistakes: 3,
+        timeLimitSec: 36,
+        hintsAvailable: 2,
+        modifiers: [
+          { type: 'buff', text: '7 大水电隐患每局随机触发 4 处' },
+          { type: 'debuff', text: '误点正常运转设备扣容错' },
+        ],
+      },
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    let currentPreset = null;
+    let run = null;
+
+    function renderGrid() {
+      const grid = $('demo-grid');
+      grid.innerHTML = BOSS_PRESETS.map(
+        (p) => `
+          <button type="button" class="demo-game-btn" data-type="${p.minigameType}">
+            <span class="demo-game-num">GAME ${p.id}</span>
+            <img class="demo-game-ico pixel-sprite" src="${p.icon}" alt="" />
+            <strong class="demo-game-name">${p.title}</strong>
+            <span class="demo-game-tag">${p.tag}</span>
+          </button>
+        `
+      ).join('');
+
+      grid.querySelectorAll('.demo-game-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = BOSS_PRESETS.find((x) => x.minigameType === btn.dataset.type);
+          if (preset) launchPreset(preset);
+        });
+      });
+    }
+
+    function stopCurrent() {
+      if (run?.timerId) clearInterval(run.timerId);
+      if (run?.controller) run.controller.stop();
+      run = null;
+    }
+
+    function updateHud() {
+      if (!run) return;
+      const timerEl = $('boss-timer');
+      const timerIco = timerEl.querySelector('.boss-timer-ico');
+      if (run.boss.noTimer) {
+        if (timerIco) timerIco.classList.add('hidden');
+        $('boss-timer-val').textContent = '📋 不限时';
+        timerEl.classList.remove('urgent');
+        timerEl.classList.add('no-timer');
+      } else {
+        if (timerIco) timerIco.classList.remove('hidden');
+        $('boss-timer-val').textContent = `${Math.max(0, run.remainingSec)}s`;
+        timerEl.classList.remove('no-timer');
+        timerEl.classList.toggle('urgent', run.remainingSec <= 6 && !run.ended);
+      }
+      $('boss-left').textContent = Math.max(0, run.boss.totalHazards - run.foundCount);
+      $('boss-mistakes').textContent = Math.max(0, run.boss.maxMistakes - run.mistakes);
+      $('boss-hints-left').textContent = run.hintsLeft;
+      $('btn-boss-hint').disabled = run.ended || run.hintsLeft <= 0;
+    }
+
+    function finishRun({ foundCount, totalHazards, mistakes, timedOut }) {
+      if (!run || run.ended) return;
+      run.ended = true;
+      clearInterval(run.timerId);
+      if (run.controller) run.controller.stop();
+
+      const perfect = !timedOut && foundCount >= totalHazards;
+      const bar = $('boss-result-bar');
+      const seal = perfect ? './assets/boss/common/icon_check.png' : './assets/boss/common/icon_cross.png';
+      const summary = perfect
+        ? `验收大捷！揪出全部 ${totalHazards} 处隐患（失误 ${mistakes} 次），工长心服口服！`
+        : timedOut
+        ? `验收超时！仅揪出 ${foundCount}/${totalHazards} 处隐患，差点被糊弄过去。`
+        : `容错耗尽！揪出 ${foundCount}/${totalHazards} 处隐患（误判 ${mistakes} 次），可点下方重玩。`;
+
+      bar.innerHTML = `<img class="boss-result-ico pixel-sprite" src="${seal}" alt="" /><span>${summary}</span>`;
+      bar.className = `boss-result-bar ${perfect ? 'win' : 'lose'}`;
+      updateHud();
+    }
+
+    function launchPreset(preset) {
+      stopCurrent();
+      currentPreset = preset;
+
+      run = {
+        boss: preset,
+        remainingSec: preset.timeLimitSec,
+        foundCount: 0,
+        mistakes: 0,
+        hintsLeft: preset.hintsAvailable,
+        ended: false,
+        timerId: null,
+        controller: null,
+      };
+
+      $('boss-title').textContent = `${preset.id} · ${preset.title}`;
+      $('boss-subtitle').textContent = preset.subtitle;
+      $('boss-modifiers').innerHTML = preset.modifiers
+        .map((m) => {
+          const ico =
+            m.type === 'buff'
+              ? '<img class="boss-mod-ico pixel-sprite" src="./assets/boss/common/icon_buff.png" alt="" />'
+              : '<img class="boss-mod-ico pixel-sprite" src="./assets/boss/common/icon_debuff.png" alt="" />';
+          return `<span class="boss-mod-chip ${m.type}">${ico}<span>${m.text}</span></span>`;
+        })
+        .join('');
+
+      const stageEl = $('boss-stage');
+      stageEl.style.pointerEvents = '';
+      $('boss-result-bar').classList.add('hidden');
+      updateHud();
+
+      run.controller = mountBossMinigame(stageEl, preset, {
+        onProgress: (found, mistakes) => {
+          if (!run || run.ended) return;
+          run.foundCount = found;
+          run.mistakes = mistakes;
+          updateHud();
+          if (run.boss.maxMistakes - mistakes <= 0 && !run.locked) {
+            run.locked = true;
+            stageEl.style.pointerEvents = 'none';
+            if (run.controller) run.controller.stop();
+            setTimeout(() => {
+              if (!run || run.ended) return;
+              finishRun({
+                foundCount: found,
+                totalHazards: run.boss.totalHazards,
+                mistakes,
+                timedOut: false,
+              });
+            }, 450);
+          }
+        },
+        onComplete: (res) => finishRun(res),
+      });
+
+      $('modal-boss').classList.remove('hidden');
+
+      if (!preset.noTimer && preset.timeLimitSec > 0) {
+        run.timerId = setInterval(() => {
+          if (!run || run.ended) return;
+          run.remainingSec -= 1;
+          updateHud();
+          if (run.remainingSec <= 0) {
+            finishRun({
+              foundCount: run.foundCount,
+              totalHazards: run.boss.totalHazards,
+              mistakes: run.mistakes,
+              timedOut: true,
+            });
+          }
+        }, 1000);
+      }
+    }
+
+    $('btn-boss-hint').addEventListener('click', () => {
+      if (!run || run.ended || run.hintsLeft <= 0 || !run.controller) return;
+      if (run.controller.useHint()) {
+        run.hintsLeft -= 1;
+        updateHud();
+      }
+    });
+
+    $('btn-demo-replay').addEventListener('click', () => {
+      if (currentPreset) launchPreset(currentPreset);
+    });
+
+    $('btn-demo-close').addEventListener('click', () => {
+      stopCurrent();
+      $('modal-boss').classList.add('hidden');
+    });
+
+    renderGrid();
+
+    // 支持 URL 参数直达某一关：boss-demo.html?game=pressure_gauge
+    const qGame = new URLSearchParams(window.location.search).get('game');
+    if (qGame) {
+      const target = BOSS_PRESETS.find((p) => p.minigameType === qGame || p.id === qGame);
+      if (target) launchPreset(target);
+    }
+  </script>
+</body>
+</html>

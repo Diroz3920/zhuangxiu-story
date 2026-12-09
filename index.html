@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>装修物语 · 第一篇 · 90㎡毛坯房生存实录</title>
+  <link rel="stylesheet" href="./src/ui/demo.css" />
+</head>
+<body>
+  <div id="app" class="phone-shell">
+    <!-- 1. 开局启动页（三段式满屏平衡构图：《装修物语》） -->
+    <section id="screen-start" class="screen start-screen active">
+      <!-- 顶部主视觉区：绳索悬挂木牌 Logo + 副标题丝带 + 核心指标栏 -->
+      <header class="start-hero">
+        <h1 class="sr-only">装修物语 · 第一篇 · 90㎡毛坯房生存实录</h1>
+        <div class="start-logo-wrap">
+          <img
+            class="start-logo-banner pixel-sprite"
+            src="./assets/ui/logo_banner.png"
+            alt="装修物语木牌 Logo"
+          />
+          <svg class="start-ribbon-svg" viewBox="0 0 450 249" aria-hidden="true">
+            <defs>
+              <path id="start-ribbon-arc" d="M 106,221 Q 225,196 344,221" />
+            </defs>
+            <text class="start-ribbon-svg-text">
+              <textPath href="#start-ribbon-arc" startOffset="50%" text-anchor="middle">第一篇 · 90㎡毛坯房生存实录</textPath>
+            </text>
+          </svg>
+        </div>
+        <div class="start-metrics-bar" aria-label="核心玩法指标">
+          <span>💰 11万预算</span>
+          <i class="metric-dot">·</i>
+          <span>📏 11个装修阶段</span>
+          <i class="metric-dot">·</i>
+          <span>📖 66张避坑图鉴</span>
+        </div>
+      </header>
+
+      <!-- 中部核心操作区：带胶带与虚线内框的备忘录身份选择卡 -->
+      <div class="memo-card start-setup-card">
+        <div class="tape-strip tape-top-center"></div>
+        <div class="start-setup-inner">
+          <div class="start-select-title">
+            <span class="star-ico">⭐</span>
+            <span>选择你的身份</span>
+            <small>（触发对应专属剧情与像素形象）</small>
+          </div>
+
+          <div class="seg-group gender-cards" data-field="playerGender">
+            <button type="button" class="seg-btn gender-card active" data-val="male">
+              <span class="gender-check" aria-hidden="true">✓</span>
+              <img class="setup-avatar-img pixel-sprite" src="./assets/characters/hero_male_hair4.png" alt="男甲方像素立绘" />
+              <strong class="gender-name">男甲方</strong>
+              <span class="gender-trait">（精打细算测量派）</span>
+            </button>
+            <button type="button" class="seg-btn gender-card" data-val="female">
+              <span class="gender-check" aria-hidden="true">✓</span>
+              <img class="setup-avatar-img pixel-sprite" src="./assets/characters/hero_female_hair4.png" alt="女甲方像素立绘" />
+              <strong class="gender-name">女甲方</strong>
+              <span class="gender-trait">（颜值细节把控派）</span>
+            </button>
+          </div>
+
+          <div class="start-cta-wrap">
+            <button id="btn-start-game" class="btn-pixel-primary start-btn-primary">🔑 领钥匙开工！</button>
+            <span class="cta-sparkle" aria-hidden="true">✦</span>
+          </div>
+
+          <button id="btn-open-codex-home" class="btn-pixel-ghost start-btn-codex">
+            📖 查看已收集《避坑图鉴》 (<span id="home-codex-count">0</span>/66)
+          </button>
+        </div>
+      </div>
+
+      <!-- 底部工地微场景地平线装饰区 -->
+      <footer class="start-footer-scene">
+        <img
+          class="footer-scene-img pixel-sprite"
+          src="./assets/ui/footer_scene.png"
+          alt="毛坯房施工现场像素地平线"
+        />
+        <div class="start-version-bar">v1.0 · 硬装防坑生存模拟器 | 微信小游戏</div>
+      </footer>
+    </section>
+
+    <!-- 2. 主游戏页（严格适配 390×844 单屏紧凑布局） -->
+    <section id="screen-play" class="screen play-screen">
+      <!-- 顶部像素备忘录状态区 -->
+      <header class="memo-card top-hud">
+        <div class="tape-strip tape-top-left"></div>
+        <div class="stage-bar">
+          <div class="stage-left">
+            <span class="hud-portrait-frame" title="主角实时发量状态">
+              <img id="hud-stage-avatar" class="hud-stage-avatar pixel-sprite" src="./assets/characters/hero_male_hair4.png" alt="主角实时立绘" />
+            </span>
+            <span id="hud-stage" class="stage-ticket">阶段 1/11 · 验房</span>
+          </div>
+          <span id="hud-delay-wrap" class="delay-wrap">
+            <span id="hud-days" class="days-pill ok">
+              <svg class="px-ico" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="1" y="2" width="10" height="9" fill="#fff" stroke="#4A2E1B" stroke-width="1"/><rect x="1" y="2" width="10" height="3" fill="#C14936"/><rect x="3" y="1" width="1" height="2" fill="#4A2E1B"/><rect x="8" y="1" width="1" height="2" fill="#4A2E1B"/><rect x="3" y="6" width="2" height="2" fill="#D36A38"/><rect x="7" y="6" width="2" height="2" fill="#B5A48B"/></svg>
+              <em id="hud-days-text">0 / 90~100天</em>
+            </span>
+          </span>
+        </div>
+
+        <div id="hud-budget-box" class="budget-box">
+          <div class="budget-header">
+            <span>已花：<strong id="hud-spent">¥0</strong></span>
+            <span>预算：<strong id="hud-cap">¥110,000</strong> <small id="hud-bankrupt-line" class="redline-txt">(红线 ¥115,500)</small></span>
+          </div>
+          <div class="ruler-track">
+            <div id="hud-budget-fill" class="ruler-fill" style="width: 0%;"></div>
+            <div class="cap-marker" title="100% 预算红线"></div>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div id="box-hair" class="metric-item">
+            <div class="metric-head">
+              <svg id="icon-hair-comb" class="px-ico" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="2" y="3" width="12" height="1" fill="#D89A58"/>
+                <rect x="1" y="4" width="14" height="2" fill="#A66534"/>
+                <rect x="1" y="6" width="14" height="1" fill="#6E3D1C"/>
+                <g id="comb-teeth">
+                  <rect x="2" y="7" width="1" height="6" fill="#8A5026"/>
+                  <rect x="4" y="7" width="1" height="6" fill="#8A5026"/>
+                  <rect x="6" y="7" width="1" height="6" fill="#8A5026"/>
+                  <rect x="8" y="7" width="1" height="6" fill="#8A5026"/>
+                  <rect x="10" y="7" width="1" height="6" fill="#8A5026"/>
+                  <rect x="12" y="7" width="1" height="6" fill="#8A5026"/>
+                </g>
+              </svg>
+              <span>我的发量</span>
+            </div>
+            <div class="px-bar"><div id="bar-hair" class="px-fill good" style="width: 80%;"></div></div>
+            <strong id="word-hair" class="status-word good">浓密茂盛</strong>
+          </div>
+
+          <div id="box-quality" class="metric-item">
+            <div class="metric-head">
+              <svg class="px-ico" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="1" y="7" width="10" height="4" fill="#C14936"/><rect x="1" y="7" width="10" height="1" fill="#E6C59E"/><rect x="5" y="7" width="1" height="4" fill="#E6C59E"/><rect x="2" y="2" width="8" height="3" fill="#E5AE42" transform="rotate(-18 6 4)"/><rect x="3" y="3" width="1" height="1" fill="#4A2E1B"/></svg>
+              <span>工程质量</span>
+            </div>
+            <div class="px-bar"><div id="bar-quality" class="px-fill good" style="width: 75%;"></div></div>
+            <strong id="word-quality" class="status-word good">严丝合缝</strong>
+          </div>
+
+          <div id="box-patience" class="metric-item">
+            <div class="metric-head">
+              <svg class="px-ico" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="3" y="1" width="6" height="3" fill="#E5AE42"/><rect x="2" y="4" width="8" height="1" fill="#C9881E"/><rect x="3" y="5" width="6" height="5" fill="#FAD2AE"/><rect x="4" y="6" width="1" height="1" fill="#382315"/><rect x="7" y="6" width="1" height="1" fill="#382315"/><rect x="4" y="8" width="4" height="1" fill="#A64433"/></svg>
+              <span>工长耐心</span>
+            </div>
+            <div class="px-bar"><div id="bar-patience" class="px-fill warn" style="width: 70%;"></div></div>
+            <strong id="word-patience" class="status-word warn">略显烦躁</strong>
+          </div>
+
+          <div id="box-harmony" class="metric-item">
+            <div class="metric-head">
+              <svg class="px-ico" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="2" y="2" width="3" height="2" fill="#D94E4E"/><rect x="7" y="2" width="3" height="2" fill="#D94E4E"/><rect x="1" y="4" width="10" height="3" fill="#D94E4E"/><rect x="2" y="7" width="8" height="2" fill="#C13B3B"/><rect x="4" y="9" width="4" height="2" fill="#C13B3B"/><rect x="3" y="3" width="1" height="1" fill="#FF9E9E"/></svg>
+              <span>对象默契</span>
+            </div>
+            <div class="px-bar"><div id="bar-harmony" class="px-fill good" style="width: 75%;"></div></div>
+            <strong id="word-harmony" class="status-word good">同心协力</strong>
+          </div>
+        </div>
+      </header>
+
+      <!-- “刚刚发生”票据纸动态卡 -->
+      <section id="live-feed" class="memo-card live-feed">
+        <div class="tape-strip tape-top-center"></div>
+        <div class="feed-top">
+          <span id="feed-label" class="feed-label">⚡ 刚刚发生</span>
+          <div id="feed-deltas" class="feed-deltas-viewport"></div>
+          <button id="btn-feed-toggle" type="button" class="feed-toggle hidden">避坑清单 ▾</button>
+        </div>
+        <p id="feed-outcome" class="feed-outcome">已进场就位，每次拍板后的现场结果、工地插话与避坑要点将在这里实时播报。</p>
+        <div id="feed-npc" class="feed-npc hidden"></div>
+        <div id="feed-tip" class="feed-tip hidden"></div>
+        <ul id="feed-checklist" class="feed-checklist hidden"></ul>
+      </section>
+
+      <!-- “施工事件卡”剪贴板卡片 -->
+      <main class="card-stage">
+        <article id="event-card" class="memo-card event-card">
+          <div class="event-clipboard-head">
+            <span id="card-tag" class="clipboard-title">
+              <svg class="px-ico" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="2" y="2" width="8" height="9" fill="#FAF2E1" stroke="#4A2E1B" stroke-width="1"/><rect x="4" y="1" width="4" height="2" fill="#D99026"/><rect x="4" y="5" width="4" height="1" fill="#8C6E54"/><rect x="4" y="7" width="4" height="1" fill="#8C6E54"/></svg>
+              <em id="card-tag-text">施工事件卡</em>
+            </span>
+            <span id="card-speaker" class="card-speaker">对话方：物业前台</span>
+          </div>
+          <div class="event-body">
+            <h2 id="card-title" class="card-title">加载中...</h2>
+            <div id="card-risk-chain" class="risk-chain-box hidden"></div>
+            <p id="card-desc" class="card-desc"></p>
+            <div id="card-options" class="options-list"></div>
+          </div>
+        </article>
+      </main>
+
+      <!-- 底部像素操作栏 -->
+      <footer class="bottom-dock">
+        <button id="btn-comfort" class="dock-btn">
+          <span class="dock-row">
+            <svg class="px-ico-lg" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="2" y="2" width="3" height="2" fill="#D94E4E"/><rect x="7" y="2" width="3" height="2" fill="#D94E4E"/><rect x="1" y="4" width="10" height="3" fill="#D94E4E"/><rect x="2" y="7" width="8" height="2" fill="#C13B3B"/><rect x="4" y="9" width="4" height="2" fill="#C13B3B"/><rect x="3" y="3" width="1" height="1" fill="#FF9E9E"/></svg>
+            <span class="dock-label">人情走动</span>
+          </span>
+          <small class="dock-sub">(<span id="dock-comfort-left">3</span>/3)</small>
+        </button>
+
+        <button id="btn-upgrades" class="dock-btn dock-accent">
+          <span id="upg-new-badge" class="upg-new-badge hidden">💡 突然想到</span>
+          <span class="dock-row">
+            <svg class="px-ico-lg bulb-ico" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="4" y="1" width="4" height="1" fill="#FFF3A1"/><rect x="3" y="2" width="6" height="4" fill="#F8D24C"/><rect x="4" y="6" width="4" height="2" fill="#E5AE42"/><rect x="4" y="8" width="4" height="2" fill="#8C7B6B"/><rect x="5" y="10" width="2" height="1" fill="#4A2E1B"/><rect x="4" y="3" width="2" height="2" fill="#FFFBE0"/></svg>
+            <span class="dock-label">灵机一动</span>
+          </span>
+          <small class="dock-sub">(<span id="dock-upg-count">0</span>)</small>
+        </button>
+
+        <button id="btn-codex" class="dock-btn">
+          <span class="dock-row">
+            <svg class="px-ico-lg" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="1" y="2" width="10" height="8" fill="#5D7E96" stroke="#382315" stroke-width="1"/><rect x="2" y="3" width="4" height="6" fill="#FAF2E1"/><rect x="6" y="3" width="4" height="6" fill="#EFE4CE"/><rect x="3" y="4" width="2" height="1" fill="#8C6E54"/><rect x="7" y="4" width="2" height="1" fill="#8C6E54"/><rect x="3" y="6" width="2" height="1" fill="#8C6E54"/><rect x="7" y="6" width="2" height="1" fill="#8C6E54"/></svg>
+            <span class="dock-label">避坑图鉴</span>
+          </span>
+          <small class="dock-sub">(<span id="dock-codex-count">0</span>/66)</small>
+        </button>
+      </footer>
+
+      <!-- 侧边探头 16-bit 像素主角 + 灵光一闪气泡（默认彻底隐藏，仅触发时探头 4 秒后自动缩回，绝不常驻） -->
+      <aside id="peek-idea-wrap" class="peek-idea-wrap hidden" aria-live="polite">
+        <div id="peek-bubble" class="peek-bubble" role="button" tabindex="0">
+          <button id="btn-peek-close" type="button" class="peek-close" aria-label="关闭提醒">✕</button>
+          <div id="peek-bubble-text" class="peek-bubble-text"></div>
+        </div>
+        <div id="peek-avatar" class="peek-avatar">
+          <img id="peek-avatar-img" class="peek-avatar-img pixel-sprite" src="./assets/characters/hero_male_hair4.png" alt="主角像素立绘" />
+        </div>
+      </aside>
+    </section>
+
+    <!-- 3. 终局战报页 -->
+    <section id="screen-ending" class="screen">
+      <div class="memo-card ending-card">
+        <div class="ending-header">
+          <span id="end-style-badge" class="badge-pill">风格</span>
+          <h2 id="end-tier-title">装修结算战报</h2>
+          <div id="end-stamps" class="stamps-row"></div>
+        </div>
+
+        <div class="room-preview" id="end-room-preview">
+          <img id="end-room-img" alt="装修结算效果图" />
+          <div id="end-room-fallback" class="room-fallback">
+            <div class="fallback-icon">🏠</div>
+            <div id="end-room-path" class="fallback-path">assets/rooms/modern_masterpiece.jpg</div>
+            <div class="fallback-hint">（放入对应 AI 效果图后自动显示）</div>
+          </div>
+        </div>
+
+        <div class="ending-stats" id="end-stats"></div>
+        <div class="ending-rank-note" id="end-rank-note"></div>
+
+        <div class="ending-personas">
+          <h3>🕵️ 本局真实底牌揭晓</h3>
+          <div id="end-personas-list" class="personas-reveal-list"></div>
+        </div>
+
+        <div class="ending-actions">
+          <button id="btn-play-again" class="btn-pixel-primary btn-lg">🔄 再来一局（未解锁卡 5 倍保底）</button>
+          <button id="btn-ending-codex" class="btn-pixel-ghost btn-sm">📖 查看《避坑图鉴》</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 弹窗：阶段 Boss 突击验收小游戏（16-bit 像素木牌手账风） -->
+    <div id="modal-boss" class="modal hidden">
+      <div class="modal-sheet boss-sheet">
+        <div class="boss-head">
+          <div class="boss-title-wrap">
+            <img class="boss-badge-ico pixel-sprite" src="./assets/boss/common/badge_tool.png" alt="" />
+            <h3 id="boss-title">阶段 Boss 突击验收</h3>
+          </div>
+          <span id="boss-timer" class="boss-timer">
+            <img class="boss-timer-ico pixel-sprite" src="./assets/boss/common/hourglass.png" alt="" />
+            <em id="boss-timer-val">25s</em>
+          </span>
+        </div>
+        <p id="boss-subtitle" class="sheet-tip boss-subtitle"></p>
+        <div id="boss-modifiers" class="boss-modifiers"></div>
+
+        <div class="boss-hud">
+          <div class="boss-hud-counters">
+            <span class="boss-counter-item">待揪隐患 <strong id="boss-left" class="boss-flip-num">3</strong></span>
+            <span class="boss-counter-item">剩余容错 <strong id="boss-mistakes" class="boss-flip-num">2</strong></span>
+          </div>
+          <button id="btn-boss-hint" type="button" class="btn-boss-hint">
+            <img class="boss-inline-ico pixel-sprite" src="./assets/boss/common/icon_hint_bulb.png" alt="" />
+            <span>提示 (<em id="boss-hints-left">0</em>)</span>
+          </button>
+        </div>
+
+        <div id="boss-stage" class="boss-stage"></div>
+        <div id="boss-result-bar" class="boss-result-bar hidden"></div>
+        <button id="btn-boss-finish" class="btn-pixel-primary btn-lg hidden">确认验收结果 →</button>
+      </div>
+    </div>
+
+    <!-- 弹窗：六维度专属玩梗复活 -->
+    <div id="modal-revive" class="modal hidden">
+      <div class="modal-sheet sponsor-sheet">
+        <div id="rev-emoji" class="sponsor-emoji">👵👴💰</div>
+        <div id="rev-fail-badge" class="badge-pill">突发翻车危机</div>
+        <h3 id="rev-title">隔壁善良的老夫妻出手赞助！</h3>
+        <p id="rev-desc" class="sponsor-desc"></p>
+        <p class="sponsor-note">
+          提示：每局仅有 1 次专属复活机会；复活后依然可冲击最高档效果图，但战报将盖专属印章且不计入纯自力更生省份排名。
+        </p>
+        <button id="btn-accept-revive" class="btn-pixel-primary btn-lg">📺 看广告立即复活</button>
+        <button id="btn-reject-revive" class="btn-pixel-ghost btn-sm">硬气认栽，直接查看翻车战报</button>
+      </div>
+    </div>
+
+    <!-- 弹窗：常驻升级增项抽屉 -->
+    <div id="modal-upgrades" class="modal hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3>💡 灵机一动 · 临时改主意</h3>
+          <button class="btn-close" data-close="modal-upgrades">✕</button>
+        </div>
+        <p class="sheet-tip">装修过程中随时冒出来的好点子，按手头预算灵活决定要不要临时安排上。</p>
+        <div id="upgrades-list" class="list-scroll"></div>
+      </div>
+    </div>
+
+    <!-- 弹窗：避坑图鉴 -->
+    <div id="modal-codex" class="modal hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3>📖 装修《避坑图鉴》 (<span id="codex-progress">0/66</span>)</h3>
+          <button class="btn-close" data-close="modal-codex">✕</button>
+        </div>
+        <p class="sheet-tip">每局未解锁卡片享有 5 倍抽卡权重保底，多局收集全图鉴！</p>
+        <div id="codex-list" class="list-scroll"></div>
+        <p id="codex-disclaimer" class="fb-disclaimer"></p>
+      </div>
+    </div>
+
+    <!-- 轻提示 Toast -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script type="module" src="./src/ui/demo.js"></script>
+</body>
+</html>
