@@ -3,30 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>装修物语 · 第一篇 · 90㎡毛坯房生存实录</title>
+  <title>装修避坑模拟器 · 第一篇 · 90平毛坯房生存实录</title>
   <link rel="stylesheet" href="./src/ui/demo.css" />
 </head>
 <body>
   <div id="app" class="phone-shell">
-    <!-- 1. 开局启动页（三段式满屏平衡构图：《装修物语》） -->
+    <!-- 1. 开局启动页（三段式满屏平衡构图：《装修避坑模拟器》） -->
     <section id="screen-start" class="screen start-screen active">
-      <!-- 顶部主视觉区：绳索悬挂木牌 Logo + 副标题丝带 + 核心指标栏 -->
+      <button type="button" class="bgm-toggle-btn bgm-float-corner" data-bgm-toggle aria-label="切换背景音乐" title="背景音乐开/关">🎵</button>
+      <!-- 顶部主视觉区：绳索悬挂木牌 Logo + 核心指标栏 -->
       <header class="start-hero">
-        <h1 class="sr-only">装修物语 · 第一篇 · 90㎡毛坯房生存实录</h1>
+        <h1 class="sr-only">装修避坑模拟器 · 第一篇 · 90平毛坯房生存实录</h1>
         <div class="start-logo-wrap">
           <img
             class="start-logo-banner pixel-sprite"
             src="./assets/ui/logo_banner.png"
-            alt="装修物语木牌 Logo"
+            alt="装修避坑模拟器木牌 Logo"
           />
-          <svg class="start-ribbon-svg" viewBox="0 0 450 249" aria-hidden="true">
-            <defs>
-              <path id="start-ribbon-arc" d="M 106,221 Q 225,196 344,221" />
-            </defs>
-            <text class="start-ribbon-svg-text">
-              <textPath href="#start-ribbon-arc" startOffset="50%" text-anchor="middle">第一篇 · 90㎡毛坯房生存实录</textPath>
-            </text>
-          </svg>
         </div>
         <div class="start-metrics-bar" aria-label="核心玩法指标">
           <span>💰 11万预算</span>
@@ -50,20 +43,20 @@
           <div class="seg-group gender-cards" data-field="playerGender">
             <button type="button" class="seg-btn gender-card active" data-val="male">
               <span class="gender-check" aria-hidden="true">✓</span>
-              <img class="setup-avatar-img pixel-sprite" src="./assets/characters/hero_male_hair4.png" alt="男甲方像素立绘" />
-              <strong class="gender-name">男甲方</strong>
+              <img class="setup-avatar-img pixel-sprite" src="./assets/characters/hero_male_hair4.png" alt="男业主像素立绘" />
+              <strong class="gender-name">男业主</strong>
               <span class="gender-trait">（精打细算测量派）</span>
             </button>
             <button type="button" class="seg-btn gender-card" data-val="female">
               <span class="gender-check" aria-hidden="true">✓</span>
-              <img class="setup-avatar-img pixel-sprite" src="./assets/characters/hero_female_hair4.png" alt="女甲方像素立绘" />
-              <strong class="gender-name">女甲方</strong>
+              <img class="setup-avatar-img pixel-sprite" src="./assets/characters/hero_female_hair4.png" alt="女业主像素立绘" />
+              <strong class="gender-name">女业主</strong>
               <span class="gender-trait">（颜值细节把控派）</span>
             </button>
           </div>
 
           <div class="start-cta-wrap">
-            <button id="btn-start-game" class="btn-pixel-primary start-btn-primary">🔑 领钥匙开工！</button>
+            <button id="btn-start-game" class="btn-pixel-primary start-btn-primary">🔑 领钥匙验房！</button>
             <span class="cta-sparkle" aria-hidden="true">✦</span>
           </div>
 
@@ -80,7 +73,7 @@
           src="./assets/ui/footer_scene.png"
           alt="毛坯房施工现场像素地平线"
         />
-        <div class="start-version-bar">v1.0 · 硬装防坑生存模拟器 | 微信小游戏</div>
+        <div class="start-version-bar">v1.0 · 装修避坑模拟器</div>
       </footer>
     </section>
 
@@ -96,12 +89,15 @@
             </span>
             <span id="hud-stage" class="stage-ticket">阶段 1/11 · 验房</span>
           </div>
-          <span id="hud-delay-wrap" class="delay-wrap">
-            <span id="hud-days" class="days-pill ok">
-              <svg class="px-ico" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="1" y="2" width="10" height="9" fill="#fff" stroke="#4A2E1B" stroke-width="1"/><rect x="1" y="2" width="10" height="3" fill="#C14936"/><rect x="3" y="1" width="1" height="2" fill="#4A2E1B"/><rect x="8" y="1" width="1" height="2" fill="#4A2E1B"/><rect x="3" y="6" width="2" height="2" fill="#D36A38"/><rect x="7" y="6" width="2" height="2" fill="#B5A48B"/></svg>
-              <em id="hud-days-text">0 / 90~100天</em>
+          <div class="stage-right">
+            <span id="hud-delay-wrap" class="delay-wrap">
+              <span id="hud-days" class="days-pill ok">
+                <svg class="px-ico" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="1" y="2" width="10" height="9" fill="#fff" stroke="#4A2E1B" stroke-width="1"/><rect x="1" y="2" width="10" height="3" fill="#C14936"/><rect x="3" y="1" width="1" height="2" fill="#4A2E1B"/><rect x="8" y="1" width="1" height="2" fill="#4A2E1B"/><rect x="3" y="6" width="2" height="2" fill="#D36A38"/><rect x="7" y="6" width="2" height="2" fill="#B5A48B"/></svg>
+                <em id="hud-days-text">0 / 90~100天</em>
+              </span>
             </span>
-          </span>
+            <button id="btn-bgm-toggle" type="button" class="bgm-toggle-btn" data-bgm-toggle aria-label="切换背景音乐" title="背景音乐开/关">🎵</button>
+          </div>
         </div>
 
         <div id="hud-budget-box" class="budget-box">
@@ -242,6 +238,7 @@
     <!-- 3. 终局战报页 -->
     <section id="screen-ending" class="screen">
       <div class="memo-card ending-card">
+        <button type="button" class="bgm-toggle-btn bgm-float-corner" data-bgm-toggle aria-label="切换背景音乐" title="背景音乐开/关">🎵</button>
         <div class="ending-header">
           <span id="end-style-badge" class="badge-pill">风格</span>
           <h2 id="end-tier-title">装修结算战报</h2>
@@ -266,7 +263,7 @@
         </div>
 
         <div class="ending-actions">
-          <button id="btn-play-again" class="btn-pixel-primary btn-lg">🔄 再来一局（未解锁卡 5 倍保底）</button>
+          <button id="btn-play-again" class="btn-pixel-primary btn-lg">🔄 再来一局</button>
           <button id="btn-ending-codex" class="btn-pixel-ghost btn-sm">📖 查看《避坑图鉴》</button>
         </div>
       </div>
@@ -339,7 +336,7 @@
           <h3>📖 装修《避坑图鉴》 (<span id="codex-progress">0/66</span>)</h3>
           <button class="btn-close" data-close="modal-codex">✕</button>
         </div>
-        <p class="sheet-tip">每局未解锁卡片享有 5 倍抽卡权重保底，多局收集全图鉴！</p>
+        <p class="sheet-tip">未解锁的避坑事件在后续对局中出现概率大幅提升</p>
         <div id="codex-list" class="list-scroll"></div>
         <p id="codex-disclaimer" class="fb-disclaimer"></p>
       </div>

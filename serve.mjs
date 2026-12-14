@@ -39,11 +39,34 @@ const server = http.createServer((req, res) => {
       return;
     }
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const range = req.headers.range;
+    if (range && (ext === '.mp3' || ext === '.wav' || ext === '.ogg')) {
+      const total = data.length;
+      const parts = range.replace(/bytes=/, '').split('-');
+      const start = parseInt(parts[0], 10);
+      const end = parts[1] ? parseInt(parts[1], 10) : total - 1;
+      if (!Number.isNaN(start) && start >= 0 && start < total && end >= start && end < total) {
+        const chunk = data.subarray(start, end + 1);
+        res.writeHead(206, {
+          'Content-Range': `bytes ${start}-${end}/${total}`,
+          'Accept-Ranges': 'bytes',
+          'Content-Length': chunk.length,
+          'Content-Type': contentType,
+        });
+        res.end(chunk);
+        return;
+      }
+    }
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Content-Length': data.length,
+      'Accept-Ranges': 'bytes',
+    });
     res.end(data);
   });
 });
 
 server.listen(PORT, () => {
-  console.log(`《装修物语》本地联调服务已启动：http://localhost:${PORT}/`);
+  console.log(`《装修避坑模拟器》本地联调服务已启动：http://localhost:${PORT}/`);
 });

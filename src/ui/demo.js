@@ -1,4 +1,5 @@
 import { GameEngine } from '../core/GameEngine.js';
+import { audioManager } from '../core/AudioManager.js';
 import { mountBossMinigame } from './BossMinigames.js';
 
 let engine = null;
@@ -85,7 +86,26 @@ function updateHomeCodexCount() {
   $('home-codex-count').textContent = engine.getCodexSummary().unlockedCount;
 }
 
+function syncBgmToggleButtons(muted) {
+  document.querySelectorAll('[data-bgm-toggle]').forEach((btn) => {
+    btn.textContent = muted ? '🔇' : '🎵';
+    btn.classList.toggle('is-muted', Boolean(muted));
+    btn.setAttribute('aria-pressed', String(Boolean(muted)));
+    btn.setAttribute('title', muted ? '背景音乐已静音（点击开启）' : '背景音乐播放中（点击静音）');
+  });
+}
+
 function bindEvents() {
+  // 顶部及全页面 🎵 / 🔇 背景音乐开关同步与点击绑定
+  audioManager.onChange(({ muted }) => syncBgmToggleButtons(muted));
+  document.querySelectorAll('[data-bgm-toggle]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const nextMuted = audioManager.toggleMute();
+      showToast(nextMuted ? '🔇 背景音乐已静音' : '🎵 背景音乐已开启');
+    });
+  });
+
   // 性别选择（对象性别自动匹配异性）
   document.querySelectorAll('.seg-group').forEach((group) => {
     const field = group.dataset.field;
@@ -100,6 +120,8 @@ function bindEvents() {
 
   // 开工按钮：先展示独立的开局全屏浮层（点击任意处/按钮后直接从 DOM 移除，绝不叠在状态栏上）
   $('btn-start-game').addEventListener('click', () => {
+    audioManager.setMood('normal');
+    audioManager.unlockAndPlay();
     const partnerGender = selectedPlayerGender === 'male' ? 'female' : 'male';
     engine.startNewGame({
       playerGender: selectedPlayerGender,
@@ -180,25 +202,45 @@ function bindEvents() {
   $('btn-boss-hint').addEventListener('click', useBossHint);
   $('btn-boss-finish').addEventListener('click', finishBossModal);
 
-  // 接受老夫妻赞助 或 六维度专属玩梗复活
+  // 接受老夫妻赞助 或 六维度专属玩梗复活（看广告期间自动暂停 BGM，广告结束后自动恢复）
+  let isWatchingReviveAd = false;
   $('btn-accept-revive').addEventListener('click', () => {
+    if (isWatchingReviveAd) return;
     const cur = engine.getPublicState();
-    if (cur?.status === 'pending_sponsor') {
-      const res = engine.resolveSponsorOffer(true);
-      $('modal-revive').classList.add('hidden');
-      if (res.ok) {
-        showToast(`💰 已接受老夫妻赞助！最新预算上限提升至 ${fmtMoney(res.newBudgetCap)}`);
-        resumeAfterSponsorOrRevive(res.state);
-      }
-      return;
-    }
+    const isSponsor = cur?.status === 'pending_sponsor';
+    const acceptBtn = $('btn-accept-revive');
+    const rejectBtn = $('btn-reject-revive');
 
-    const res = engine.triggerRevive();
-    $('modal-revive').classList.add('hidden');
-    if (res.ok) {
-      showToast(`✨ 复活成功！已盖章【${res.stamp}】`);
-      resumeAfterSponsorOrRevive(engine.getPublicState());
-    }
+    isWatchingReviveAd = true;
+    acceptBtn.disabled = true;
+    rejectBtn.disabled = true;
+    acceptBtn.textContent = '📺 广告播放中，背景音乐已暂停...';
+    audioManager.pauseForAd();
+
+    setTimeout(() => {
+      isWatchingReviveAd = false;
+      acceptBtn.disabled = false;
+      rejectBtn.disabled = false;
+
+      if (isSponsor) {
+        const res = engine.resolveSponsorOffer(true);
+        $('modal-revive').classList.add('hidden');
+        audioManager.resumeAfterAd();
+        if (res.ok) {
+          showToast(`💰 已接受老夫妻赞助！最新预算上限提升至 ${fmtMoney(res.newBudgetCap)}`);
+          resumeAfterSponsorOrRevive(res.state);
+        }
+        return;
+      }
+
+      const res = engine.triggerRevive();
+      $('modal-revive').classList.add('hidden');
+      audioManager.resumeAfterAd();
+      if (res.ok) {
+        showToast(`✨ 复活成功！已盖章【${res.stamp}】`);
+        resumeAfterSponsorOrRevive(engine.getPublicState());
+      }
+    }, 900);
   });
 
   // 暂不需要老夫妻赞助（继续硬扛装修贷） 或 拒绝复活直接进入翻车战报
@@ -222,6 +264,7 @@ function bindEvents() {
 
   // 再来一局
   $('btn-play-again').addEventListener('click', () => {
+    audioManager.setMood('normal');
     updateHomeCodexCount();
     switchScreen('start');
   });
@@ -535,7 +578,7 @@ function syncHeroPortraits(gender, hairLevel) {
 }
 
 /**
- * 独立的开局全屏浮层：点击任意处或【开工大吉】按钮后彻底从 DOM remove，绝不遮挡顶部状态栏
+ * 独立的开局全屏浮层：点击任意处或【拿上钥匙，去验房！】按钮后彻底从 DOM remove，绝不遮挡顶部状态栏
  */
 function showKickoffOverlay(onDismiss) {
   const existing = document.getElementById('kickoff-overlay');
@@ -550,12 +593,12 @@ function showKickoffOverlay(onDismiss) {
   overlay.innerHTML = `
     <div class="memo-card kickoff-card">
       <img class="kickoff-avatar-img pixel-sprite" src="${heroSrc}" alt="主角像素立绘" />
-      <h3 class="kickoff-title">开工大吉！</h3>
+      <h3 class="kickoff-title">准备收房！</h3>
       <p class="kickoff-desc">
         场上几位角色各有心思，靠谱队友与暗坑藏在其中。<br/>
         多留意对话和现场反馈，别被表面话术带跑！
       </p>
-      <button type="button" id="btn-kickoff-confirm" class="btn-pixel-primary btn-lg">🔨 开工大吉，进场验收！</button>
+      <button type="button" id="btn-kickoff-confirm" class="btn-pixel-primary btn-lg">🔑 拿上钥匙，去验房！</button>
       <span class="kickoff-hint">（点击任意处继续）</span>
     </div>
   `;
@@ -1203,6 +1246,8 @@ function renderCodexModal() {
 
 function renderEnding(ending) {
   if (!ending) return;
+  // 坏结局（烂尾停工 / 秃头出走 / 租房露宿等）自动将 BGM 平滑压低至 0.15，避免与惨烈结局出戏
+  audioManager.setMood(ending.tier === 'disaster' ? 'disaster' : 'normal');
   $('end-style-badge').textContent = `${ending.dominantStyleName} · ${ending.tierLabel}`;
   $('end-tier-title').textContent =
     ending.tier === 'masterpiece'
@@ -1222,9 +1267,13 @@ function renderEnding(ending) {
     stamps.appendChild(span);
   });
 
-  // 效果图映射与降级展示
+  // 效果图映射与两级降级展示（优先回退 ./assets/rooms/disaster.jpg，再退回占位图标）
   const img = $('end-room-img');
   const fb = $('end-room-fallback');
+  const fallbackSrc = `./${ending.fallbackDisasterImage || 'assets/rooms/disaster.jpg'}`;
+  const primarySrc = `./${ending.imagePath}`;
+  let triedFallback = false;
+
   $('end-room-path').textContent = ending.imagePath;
   img.style.display = 'none';
   fb.style.display = 'block';
@@ -1233,10 +1282,15 @@ function renderEnding(ending) {
     fb.style.display = 'none';
   };
   img.onerror = () => {
+    if (!triedFallback && primarySrc !== fallbackSrc) {
+      triedFallback = true;
+      img.src = fallbackSrc;
+      return;
+    }
     img.style.display = 'none';
     fb.style.display = 'block';
   };
-  img.src = `./${ending.imagePath}`;
+  img.src = primarySrc;
 
   const bars = ending.statusBars || {};
   $('end-stats').innerHTML = `

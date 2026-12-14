@@ -1,5 +1,5 @@
 /**
- * 《装修物语》核心游戏引擎 (GameEngine.js)
+ * 《装修避坑模拟器》核心游戏引擎 (GameEngine.js)
  * 兼容微信小游戏 (wx.getStorageSync / wx.setStorageSync) 与浏览器 (localStorage) 及 Node.js 环境。
  */
 
@@ -32,6 +32,7 @@ export const STORAGE_KEYS = {
   ACHIEVEMENTS: 'jfqsj_lv1_achievements_v1',
   PROVINCE_RANK: 'jfqsj_lv1_pure_province_rank_v1',
   RECENT_BOSS_GAMES: 'jfqsj_lv1_recent_boss_games_v1',
+  RECENT_SABOTAGE_EVENTS: 'jfqsj_lv1_recent_sabotage_events_v1',
 };
 
 export const CODEX_MILESTONES = [
@@ -72,7 +73,7 @@ export const FAILURE_META = {
   bankrupt: {
     emoji: '🏚️💸',
     failTitle: '烂尾停工坏结局 · 资金链断裂',
-    failSummary: '装修款彻底见底（剩余预算 < 0），施工队连夜拉走工具撤场，90㎡新房变成半拉子工地！',
+    failSummary: '装修款彻底见底（剩余预算 < 0），施工队连夜拉走工具撤场，90平新房变成半拉子工地！',
     reviveTitle: '隔壁善良的老夫妻出手赞助！',
     reviveDesc: '老夫妻看你们小两口装修实在太拼，愿意赞助 +¥25,000 应急周转（注意：使用复活急救后本局将无法冲击【黄金大片级】）！',
     reviveBtn: '📺 看广告接受老夫妻赞助 (+¥25,000)',
@@ -419,7 +420,7 @@ const NPC_PERSONA_POOL = {
       },
       {
         archetype: '网红滤镜狂魔',
-        revealSummary: '刷到啥好看就想要啥，完全不管 90㎡ 刚需预算和后期打扫难度。',
+        revealSummary: '刷到啥好看就想要啥，完全不管 90平 刚需预算和后期打扫难度。',
       },
     ],
   },
@@ -509,6 +510,7 @@ export class GameEngine {
     this.allEvents = Array.isArray(events) ? events : events.cards || [];
     this.crisisEvents = Array.isArray(events) ? [] : events.crisisCards || [];
     this.reworkEvents = Array.isArray(events) ? [] : events.reworkCards || [];
+    this.sabotageEvents = Array.isArray(events) ? [] : events.sabotageCards || [];
     this.allUpgrades = Array.isArray(upgrades) ? upgrades : upgrades.upgrades || [];
     this.storage = storage || new StorageAdapter();
 
@@ -589,6 +591,10 @@ export class GameEngine {
       triggeredCrisisIds: new Set(),
       triggeredReworkIds: new Set(),
       triggeredSabotageIds: new Set(),
+      sabotageSchedule: [],
+      sabotageRunIds: [],
+      recentSabotageHistorySnapshot: [],
+      normalTurnsSinceLastCrisis: 2, // 全局危机冷却：任意 A/B 类危机触发后需间隔至少 2 个普通回合
       completedBossStages: new Set(),
       activeBoss: null,
       qualityCapped: false, // 小游戏失败返工后永久降档（无法再达到严丝合缝）
@@ -603,6 +609,7 @@ export class GameEngine {
       ending: null,
     };
 
+    this._planSabotageSchedule();
     this._prepareStage(1);
     return this.getPublicState();
   }
@@ -778,15 +785,16 @@ export class GameEngine {
   }
 
   /**
-   * 检测状态跌入危险区后，自动在下一回合插入专属危机关卡
+   * 检测状态跌入危险区后，自动在下一回合插入专属危机关卡（受全局危机 2 回合冷却约束）
    */
   _maybeInjectCrisisCard() {
     if (!this.state || this.state.status !== 'playing') return null;
     if (!Array.isArray(this.crisisEvents) || this.crisisEvents.length === 0) return null;
+    if ((this.state.normalTurnsSinceLastCrisis || 0) < 2) return null;
 
     // 若当前队头已经是危机关卡，则不重复叠加
     const head = this.state.stageDeck[this.state.stageDeckIndex];
-    if (head && head.isCrisis) return null;
+    if (head && (head.isCrisis || head.isSabotage || head.isRework)) return null;
 
     for (const crisis of this.crisisEvents) {
       if (this.state.triggeredCrisisIds.has(crisis.id)) continue;
@@ -801,141 +809,165 @@ export class GameEngine {
   }
 
   /**
-   * 强化【坏人设】角色的主动破坏力：在关键施工阶段自动插队触发专属坏人设突发事件
+   * 读取最近 2 局已触发过的坏人设事件 ID，用于跨局防重复抽选
+   */
+  _getRecentSabotageHistory() {
+    const raw = this.storage.get(STORAGE_KEYS.RECENT_SABOTAGE_EVENTS, []);
+    const prevRuns = Array.isArray(raw)
+      ? raw.filter((run) => Array.isArray(run) && run.length > 0).slice(-2)
+      : [];
+    const recentSet = new Set();
+    prevRuns.forEach((run) => run.forEach((id) => recentSet.add(id)));
+    return { prevRuns, recentSet };
+  }
+
+  _recordTriggeredSabotage(cardId) {
+    if (!this.state || !cardId) return;
+    if (!this.state.sabotageRunIds.includes(cardId)) {
+      this.state.sabotageRunIds.push(cardId);
+    }
+    const prevKeep = (this.state.recentSabotageHistorySnapshot || []).slice(-1);
+    this.storage.set(STORAGE_KEYS.RECENT_SABOTAGE_EVENTS, [...prevKeep, this.state.sabotageRunIds]);
+  }
+
+  _pickSabotageCardForRole(role, archetype, recentSet, excludedIds, slotPref = null) {
+    const pool = this.sabotageEvents.filter((c) => c.role === role && !excludedIds.has(c.id));
+    if (pool.length === 0) return null;
+
+    // 优先抽取最近 2 局未触发过的新鲜事件；若全都在历史里则自动重置循环
+    const freshPool = pool.filter((c) => !recentSet.has(c.id));
+    const candidates = freshPool.length > 0 ? freshPool : pool;
+
+    const scored = candidates.map((c) => {
+      const archetypeMatch = Array.isArray(c.preferredArchetypes) && c.preferredArchetypes.includes(archetype) ? 6 : 0;
+      const slotMatch = slotPref && c.slot === slotPref ? 3 : 0;
+      return { card: c, score: archetypeMatch + slotMatch + this.rng() * 1.5 };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0].card;
+  }
+
+  /**
+   * 开局根据 3 坏 1 好隐藏人设，预分配本局坏人设事件池与随机触发窗口（阶段 + 回合偏移）
+   */
+  _planSabotageSchedule() {
+    if (!this.state || !Array.isArray(this.sabotageEvents) || this.sabotageEvents.length === 0) return;
+
+    const { prevRuns, recentSet } = this._getRecentSabotageHistory();
+    this.state.recentSabotageHistorySnapshot = prevRuns;
+
+    const schedule = [];
+    const pickedIds = new Set();
+    const randInt = (min, max) => min + Math.floor(this.rng() * (max - min + 1));
+
+    // 1. 坏设计师：抽取 2 条，分别安排在 阶段 2~4 和 阶段 5~7 的随机回合触发
+    const designer = this.state.personas?.designer;
+    if (designer?.alignment === 'bad') {
+      const earlyCard = this._pickSabotageCardForRole('designer', designer.archetype, recentSet, pickedIds, 'early');
+      if (earlyCard) {
+        pickedIds.add(earlyCard.id);
+        schedule.push({
+          cardId: earlyCard.id,
+          role: 'designer',
+          targetStage: randInt(2, 4),
+          targetTurnOffset: randInt(0, 3),
+          triggered: false,
+        });
+      }
+      const lateCard = this._pickSabotageCardForRole('designer', designer.archetype, recentSet, pickedIds, 'late');
+      if (lateCard) {
+        pickedIds.add(lateCard.id);
+        schedule.push({
+          cardId: lateCard.id,
+          role: 'designer',
+          targetStage: randInt(5, 7),
+          targetTurnOffset: randInt(0, 3),
+          triggered: false,
+        });
+      }
+    }
+
+    // 2. 坏对象：抽取 1~2 条，安排在 阶段 3~6 内的随机回合触发（抽 2 条时错开不同阶段）
+    const partner = this.state.personas?.partner;
+    if (partner?.alignment === 'bad') {
+      const partnerCount = randInt(1, 2);
+      const stageCandidates = [3, 4, 5, 6];
+      for (let i = 0; i < partnerCount; i++) {
+        const card = this._pickSabotageCardForRole('partner', partner.archetype, recentSet, pickedIds);
+        if (!card) break;
+        pickedIds.add(card.id);
+        const stageIdx = Math.floor(this.rng() * stageCandidates.length);
+        const targetStage = stageCandidates.splice(stageIdx, 1)[0];
+        schedule.push({
+          cardId: card.id,
+          role: 'partner',
+          targetStage,
+          targetTurnOffset: randInt(0, 3),
+          triggered: false,
+        });
+      }
+    }
+
+    // 3. 坏工长：抽取 1 条，安排在 阶段 3~7 内的随机回合触发
+    const foreman = this.state.personas?.foreman;
+    if (foreman?.alignment === 'bad') {
+      const card = this._pickSabotageCardForRole('foreman', foreman.archetype, recentSet, pickedIds);
+      if (card) {
+        pickedIds.add(card.id);
+        schedule.push({
+          cardId: card.id,
+          role: 'foreman',
+          targetStage: randInt(3, 7),
+          targetTurnOffset: randInt(0, 3),
+          triggered: false,
+        });
+      }
+    }
+
+    schedule.sort((a, b) => a.targetStage - b.targetStage || a.targetTurnOffset - b.targetTurnOffset);
+    this.state.sabotageSchedule = schedule;
+  }
+
+  /**
+   * 按本局预分配的动态窗口触发坏人设突发事件（受全局危机 2 回合冷却约束）
    */
   _maybeInjectPersonaSabotageCard() {
     if (!this.state || this.state.status !== 'playing') return null;
+    if (!Array.isArray(this.state.sabotageSchedule) || this.state.sabotageSchedule.length === 0) return null;
+    if ((this.state.normalTurnsSinceLastCrisis || 0) < 2) return null;
+
     const head = this.state.stageDeck[this.state.stageDeckIndex];
     if (head && (head.isRework || head.isCrisis || head.isSabotage)) return null;
 
     const stage = this.state.currentStage;
-    const designerBad = this.state.personas?.designer?.alignment === 'bad';
-    const partnerBad = this.state.personas?.partner?.alignment === 'bad';
-    const partnerCall = this.state.partnerGender === 'female' ? '女朋友' : '男朋友';
+    const deckLen = this.state.stageDeck.length;
 
-    const pushSabotage = (card) => {
-      if (this.state.triggeredSabotageIds.has(card.id)) return null;
-      this.state.triggeredSabotageIds.add(card.id);
-      this.state.stageDeck.splice(this.state.stageDeckIndex, 0, { ...card, isSabotage: true, isCrisis: true });
-      return card;
-    };
+    for (const plan of this.state.sabotageSchedule) {
+      if (plan.triggered || this.state.triggeredSabotageIds.has(plan.cardId)) continue;
+      if (stage < plan.targetStage) continue;
 
-    // 1. 设计师（坏人设）：高溢价增项金额上调 1.5 倍（最高 ¥33,000）+ 尺寸复核图纸冲突（工期 +12 天）
-    if (designerBad && stage >= 3 && !this.state.triggeredSabotageIds.has('sabotage_designer_upsell_1')) {
-      return pushSabotage({
-        id: 'sabotage_designer_upsell_1',
+      const effectiveOffset = Math.min(plan.targetTurnOffset, Math.max(0, deckLen - 1));
+      const reachedWindow = stage > plan.targetStage || this.state.stageDeckIndex >= effectiveOffset;
+      if (!reachedWindow) continue;
+
+      const template = this.sabotageEvents.find((c) => c.id === plan.cardId);
+      if (!template) {
+        plan.triggered = true;
+        continue;
+      }
+
+      plan.triggered = true;
+      this.state.triggeredSabotageIds.add(template.id);
+      this._recordTriggeredSabotage(template.id);
+
+      const instance = {
+        ...template,
         stage,
-        category: 'budget',
-        title: '突发增项：设计师力推“进口微水泥+悬浮吊顶”',
-        speaker: '设计师',
-        description: '设计师神秘兮兮把你拉到一旁：“这套原方案太素了！必须升级我合作的进口微水泥和无框悬浮吊顶，一口价 ¥33,000，不加装绝对出不了大片效果！”',
-        options: [
-          {
-            text: '咬牙签下高溢价增项（花 ¥33,000）',
-            effects: { cost: 33000, quality: 2, sanity: -12, partnerHarmony: 4, bumpInflation: 0.16 },
-            feedback: {
-              outcomeText: '预算瞬间大出血 ¥33,000，且后续配套增项水涨船高（+16%）！后来一打听同款材料市场价还不到一半。',
-              proSummary: '设计师极力推销的“指定合作高溢价增项”往往含高额返点，务必多方比价。',
-            },
-          },
-          {
-            text: '当场拒绝高价返点增项，坚持按原预算做',
-            effects: { cost: 0, sanity: -12, partnerHarmony: -10, delayDays: 6 },
-            feedback: {
-              outcomeText: '你硬刚挡住了 ¥33,000 巨坑！但设计师黑着脸拖了 6 天才改图，你也气掉一把头发。',
-              proSummary: '守住预算底线比迎合设计师情绪更重要，但提前在合同锁定主材清单能减少扯皮。',
-            },
-          },
-        ],
-      });
-    }
-
-    if (designerBad && stage >= 6 && !this.state.triggeredSabotageIds.has('sabotage_designer_upsell_2')) {
-      return pushSabotage({
-        id: 'sabotage_designer_upsell_2',
-        stage,
-        category: 'budget',
-        title: '突发增项：设计师强推“定制岩板护墙板套餐”',
-        speaker: '设计师',
-        description: '设计师拿着色卡催单：“客厅背景墙必须上这套定制岩板+格栅护墙板，打包 ¥27,500！今天不交定金厂家就要排到下个月了！”',
-        options: [
-          {
-            text: '被焦虑拿捏，掏 ¥27,500 签单升级',
-            effects: { cost: 27500, quality: 1, sanity: -14, bumpInflation: 0.14 },
-            feedback: {
-              outcomeText: '又被设计师掏走 ¥27,500，预算表彻底亮起红灯！',
-              proSummary: '面对“今天不买就涨价/排期”的逼单话术，冷静退一步就能省下上万冤枉钱。',
-            },
-          },
-          {
-            text: '坚决拒签，改用平价乳胶漆调色背景墙',
-            effects: { cost: 2500, sanity: -11, foremanPatience: -10, delayDays: 5 },
-            feedback: {
-              outcomeText: '成功守住大笔预算！但临时改方案折腾了 5 天，掉发明显。',
-              proSummary: '硬装越克制越耐看，乳胶漆调色完全能替代昂贵护墙板。',
-            },
-          },
-        ],
-      });
-    }
-
-    if (designerBad && stage >= 7 && !this.state.triggeredSabotageIds.has('sabotage_designer_draw_conflict')) {
-      return pushSabotage({
-        id: 'sabotage_designer_draw_conflict',
-        stage,
-        category: 'craft',
-        title: '图纸暴雷：全屋尺寸复核发现严重冲突！',
-        speaker: '设计师',
-        description: '定制柜体复尺现场彻底炸锅！设计师前期把梁下高度和插座点位全画错了，现场柜门和开关直接打架，必须立刻返工拆改！',
-        options: [
-          {
-            text: '停工按正确尺寸返工拆改（工期 +12 天，补材料费 ¥9,500）',
-            effects: { cost: 9500, delayDays: 12, sanity: -14, quality: 0 },
-            feedback: {
-              outcomeText: '硬着头皮拆改返工足足耽误 12 天工期、多掏 ¥9,500，好在保住了基础尺寸。',
-              proSummary: '水电定位与木作交底前必须拿着卷尺亲自核对 1:1 放线尺寸，不能盲信图纸。',
-            },
-          },
-          {
-            text: '不愿再拖工期，强行裁切柜板凑合硬塞',
-            effects: { cost: 3500, delayDays: 6, quality: -18, sanity: -12 },
-            feedback: {
-              outcomeText: '硬塞进去的柜体缝隙歪斜、开关被挡一半，工程质量暴跌！',
-              proSummary: '图纸尺寸冲突若靠现场野蛮切割凑合，会直接留下不可逆的丑陋收口。',
-            },
-          },
-        ],
-      });
-    }
-
-    // 2. 对象（坏人设）：突发“私自签单升级”（金额 1.5 倍 -> ¥18,000，且后续主材支出倍率 +18%）
-    if (partnerBad && stage >= 4 && !this.state.triggeredSabotageIds.has('sabotage_partner_secret_order')) {
-      return pushSabotage({
-        id: 'sabotage_partner_secret_order',
-        stage,
-        category: 'budget',
-        title: `突发暴击：${partnerCall}背着你私自签单升级主材！`,
-        speaker: '对象',
-        description: `${partnerCall}兴奋地发来转账截图：“我在建材城逛到一家网红店，直接把全屋主材套餐升级成高定系列了，先付了 ¥18,000 定金，后面配套主材也统一按高定走（后续支出 +18%）！”`,
-        options: [
-          {
-            text: '含泪认下这笔 ¥18,000 升级单（后续支出 +18%）',
-            effects: { cost: 18000, sanity: -15, partnerHarmony: 2, bumpInflation: 0.18 },
-            feedback: {
-              outcomeText: '预算瞬间蒸发 ¥18,000，且后续所有主材支出自动上浮 18%，你的发际线肉眼可见后移！',
-              proSummary: '装修开工前必须明确“单笔超 ¥2,000 必须双方共同确认”，严防冲动消费背刺预算。',
-            },
-          },
-          {
-            text: '当场黑脸要求退单，却被商家强扣 ¥18,000 违约金',
-            effects: { cost: 18000, sanity: -18, partnerHarmony: -16, bumpInflation: 0.18 },
-            feedback: {
-              outcomeText: '定金合同写死不退！钱照样扣了 ¥18,000，高定配套费还得硬扛，两人大吵一架！',
-              proSummary: '签定金单前务必看清“定金”与“订金”区别，盲签高定套餐极难退款。',
-            },
-          },
-        ],
-      });
+        isSabotage: true,
+        isCrisis: true,
+      };
+      this.state.stageDeck.splice(this.state.stageDeckIndex, 0, instance);
+      return instance;
     }
 
     return null;
@@ -1136,7 +1168,9 @@ export class GameEngine {
     let hairDelta = rawHair;
     let extraDelay = rawDelay;
 
-    if (!card.isSabotage) {
+    // 所有 isCrisis: true（含 A 类坏人设危机与 B 类四维通用危机）统一豁免通用数值放大器，严格按配置精准结算
+    const isExemptFromAmplifier = Boolean(card.isSabotage || card.isCrisis);
+    if (!isExemptFromAmplifier) {
       if (isPitfallOrCompromise) {
         // 普通踩坑/妥协：发量 -12~-18，预算 -6,000~-12,000；重大节点踩坑预算直跳 -15,000~-25,000
         hairDelta = rawHair < 0 ? clamp(Math.round(rawHair * 2.5), -18, -12) : -12;
@@ -1184,12 +1218,19 @@ export class GameEngine {
       );
     }
 
-    const costMult = scaledCost > 0 && !card.isSabotage ? (this.state.materialCostMultiplier || 1) : 1;
+    const costMult = scaledCost > 0 && !isExemptFromAmplifier ? (this.state.materialCostMultiplier || 1) : 1;
     const cost = Math.round(scaledCost * costMult);
 
     // 1. 更新预算、工期与指标
     const baseTurnDays = card.isCrisis ? 1 : this.config.daysPerTurn;
     const daysConsumed = Math.max(0, baseTurnDays + extraDelay);
+
+    // 更新全局危机冷却计数：解决任意危机卡后归零，需间隔至少 2 个普通回合才会插队下一张危机卡
+    if (card.isCrisis || card.isSabotage) {
+      this.state.normalTurnsSinceLastCrisis = 0;
+    } else {
+      this.state.normalTurnsSinceLastCrisis = (this.state.normalTurnsSinceLastCrisis || 0) + 1;
+    }
 
     this.state.spent += cost;
     this.state.metrics.elapsedDays = Math.max(0, this.state.metrics.elapsedDays + daysConsumed);
@@ -1208,7 +1249,7 @@ export class GameEngine {
     let foremanSkimpPenalty = 0;
     if (
       this.state.personas?.foreman?.alignment === 'bad' &&
-      !card.isSabotage &&
+      !isExemptFromAmplifier &&
       this.state.currentStage >= 4 &&
       this.state.currentStage <= 8 &&
       (rawQuality < 0 || rawCost <= 0) &&
@@ -1302,6 +1343,10 @@ export class GameEngine {
       }
     }
 
+    const partnerCall = this.state.partnerGender === 'female' ? '女朋友' : '男朋友';
+    const rawOutcome = option.feedback?.outcomeText || '';
+    const outcomeText = typeof rawOutcome === 'string' ? rawOutcome.replace(/\{partnerCall\}/g, partnerCall) : rawOutcome;
+
     return {
       cardId: card.id,
       newlyUnlocked,
@@ -1310,7 +1355,7 @@ export class GameEngine {
       daysConsumed,
       effectsApplied: { ...effects, cost, delayDays: extraDelay, hair: hairDelta + overdueStress + loanHairDrain, daysConsumed },
       feedback: {
-        outcomeText: option.feedback?.outcomeText || '',
+        outcomeText,
         proSummary: option.feedback?.proSummary || card.proGuide?.summary || '',
         proChecklist: card.proGuide?.checklist || [],
         npcIntervention,
@@ -1704,13 +1749,17 @@ export class GameEngine {
       }
     }
 
-    // 若工长或设计师为【坏人设】，每个施工阶段结束额外产生 +4 ~ +6 天磨洋工/衔接拖延；若背负装修贷，额外 +2 天
+    // 若工长或设计师为【坏人设】，每个施工阶段结束额外产生被动拖延（坏工长已新增主动危机卡，故被动拖延下调为 +2~+4 天）；若背负装修贷，额外 +2 天
     if (finishedStage >= 2 && finishedStage <= 10) {
       const foremanBad = this.state.personas?.foreman?.alignment === 'bad';
       const designerBad = this.state.personas?.designer?.alignment === 'bad';
       let extraStageDelay = 0;
-      if (foremanBad || designerBad) {
-        extraStageDelay += foremanBad && designerBad ? 6 : 4 + Math.floor(this.rng() * 3);
+      if (foremanBad && designerBad) {
+        extraStageDelay += 4;
+      } else if (foremanBad) {
+        extraStageDelay += 2 + Math.floor(this.rng() * 3); // +2~+4 天
+      } else if (designerBad) {
+        extraStageDelay += 3 + Math.floor(this.rng() * 2); // +3~+4 天
       }
       if (this.state.hasTriggeredLoan) {
         extraStageDelay += 2;
@@ -2069,6 +2118,13 @@ export class GameEngine {
       stamps.push('零延期铁腕甲方');
     }
 
+    const imagePath =
+      tier === 'disaster'
+        ? 'assets/rooms/disaster.jpg'
+        : tier === 'basic'
+        ? 'assets/rooms/basic.jpg'
+        : `assets/rooms/${dominantStyle}_${tier}.jpg`;
+
     const ending = {
       dominantStyle,
       dominantStyleName: STYLES[dominantStyle].name,
@@ -2076,10 +2132,7 @@ export class GameEngine {
       tierLabel,
       endingSummary,
       failureReason: this.state.failureReason,
-      imagePath:
-        this.state.failureReason === 'bankrupt'
-          ? 'assets/rooms/modern_disaster.jpg'
-          : `assets/rooms/${dominantStyle}_${tier}.jpg`,
+      imagePath,
       fallbackDisasterImage: 'assets/rooms/disaster.jpg',
       spent: this.state.spent,
       budgetCap: this.state.budgetCap,

@@ -1,5 +1,5 @@
 /**
- * 《装修物语》8 套阶段 Boss 写实微玩法引擎 (BossMinigames.js)
+ * 《装修避坑模拟器》8 套阶段 Boss 写实微玩法引擎 (BossMinigames.js)
  * 全面接入 16-bit 暖调星露谷像素美术素材（assets/boss/common & game_01~08），
  * 保留 Web Audio 拟声、高亮提示、容错判定与防卡死收尾逻辑。
  */
@@ -150,12 +150,12 @@ const SFX = {
       osc2.stop(now + 0.27);
     } catch (_e) {}
   },
-  click: () => playTone(520, 0.05, 'square', 0.04),
+  click: () => playTone(520, 0.05, 'square', 0.08),
   hit: () => {
-    playTone(620, 0.07, 'sine', 0.08);
-    setTimeout(() => playTone(880, 0.1, 'sine', 0.08), 70);
+    playTone(620, 0.07, 'sine', 0.16);
+    setTimeout(() => playTone(880, 0.1, 'sine', 0.16), 70);
   },
-  wrong: () => playTone(190, 0.18, 'sawtooth', 0.07),
+  wrong: () => playTone(190, 0.18, 'sawtooth', 0.13),
 };
 
 const TILE_AUDIO_URLS = {
@@ -200,9 +200,12 @@ function playTileKnockSound(kind) {
   if (ctx && buf) {
     try {
       const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.85, ctx.currentTime);
       src.buffer = buf;
       src.playbackRate.value = 1.0;
-      src.connect(ctx.destination);
+      src.connect(gain);
+      gain.connect(ctx.destination);
       src.start(0);
       return;
     } catch (_e) {}
@@ -397,7 +400,7 @@ function mountPressureGauge(container, boss, cb) {
   };
 }
 
-/* ================= 2. 强弱电回路拉闸排查（配电箱空开 + 90㎡ 户型电路灯珠实时联动） ================= */
+/* ================= 2. 强弱电回路拉闸排查（配电箱空开 + 90平 户型电路灯珠实时联动） ================= */
 function mountBreakerPanel(container, boss, cb) {
   const targetHazards = Math.min(3, Math.max(1, boss.totalHazards || 3));
 
@@ -451,7 +454,7 @@ function mountBreakerPanel(container, boss, cb) {
   container.innerHTML = `
     <div class="mg-circuit-wrap">
       <div class="mg-floorplan-box">
-        <img class="mg-floorplan-bg pixel-sprite" src="${BOSS_ART.g02.floorplan}" alt="90㎡户型电路图" />
+        <img class="mg-floorplan-bg pixel-sprite" src="${BOSS_ART.g02.floorplan}" alt="90平户型电路图" />
         ${circuits
           .map(
             (c) => `
@@ -1995,7 +1998,7 @@ function buildDynamicBillScenario(boss) {
     const passedTileOrPaint = bosses.has(7) || bosses.has(8) || bosses.size >= 1;
 
     const facts = [
-      '户型面积：90㎡ 两室一厅（卫生间约 5㎡）',
+      '户型面积：90平 两室一厅（卫生间约 5㎡）',
       didCeiling ? '已做：客厅简约边吊（按约定面积结算）' : '未做：客厅复杂双眼皮吊顶（已明确跳过）',
       selfHardware ? '自购：全屋柜门五金配件已自行网购' : '已加：全屋阻尼五金升级（已签单）',
       '瓷砖铺贴：主合同已约定“包辅料包人工”',
@@ -2007,13 +2010,13 @@ function buildDynamicBillScenario(boss) {
       ? { title: '客厅双眼皮石膏吊顶', spec: '28㎡', price: 3200, roast: '你本局压根没做复杂吊顶！' }
       : selfHardware
       ? { title: '全屋柜门五金代购费', spec: '1批', price: 1180, roast: '五金明明是你自己网购的！' }
-      : { title: '全屋地暖回填找平施工', spec: '90㎡', price: 2600, roast: '你本局根本没装全屋地暖！' };
+      : { title: '全屋地暖回填找平施工', spec: '90平', price: 2600, roast: '你本局根本没装全屋地暖！' };
 
-    // 类型 B1（面积数量离谱虚报，以 90㎡ 为锚点）
+    // 类型 B1（面积数量离谱虚报，以 90平 为锚点）
     const sneakyB1 = shuffle([
-      { title: '卫生间防水涂刷工程', spec: '68㎡', price: 2850, roast: '90㎡ 房子哪来 68㎡ 卫生间！' },
-      { title: '全屋实木踢脚线安装', spec: '195米', price: 2340, roast: '90㎡ 套内哪来 195 米踢脚线！' },
-      { title: '全屋墙面乳胶漆涂刷', spec: '480㎡', price: 3800, roast: '90㎡ 墙面面积虚报快翻倍了！' },
+      { title: '卫生间防水涂刷工程', spec: '68㎡', price: 2850, roast: '90平 房子哪来 68㎡ 卫生间！' },
+      { title: '全屋实木踢脚线安装', spec: '195米', price: 2340, roast: '90平 套内哪来 195 米踢脚线！' },
+      { title: '全屋墙面乳胶漆涂刷', spec: '480㎡', price: 3800, roast: '90平 墙面面积虚报快翻倍了！' },
     ])[0];
 
     // 类型 B2（拆项重复收费 或 前置验收赖账返工费）
@@ -2021,10 +2024,10 @@ function buildDynamicBillScenario(boss) {
       ? { title: '空鼓瓷砖二次砸拆返工', spec: '3处', price: 1200, roast: '施工空鼓返工还好意思找业主收钱！' }
       : { title: '瓷砖抹灰贴砖附加人工', spec: '1项', price: 1500, roast: '主项已包辅料人工，纯属拆项重复收费！' };
 
-    // 3 条正规合理项（与 90㎡ 户型和玩家真实决定完全一致）
+    // 3 条正规合理项（与 90平 户型和玩家真实决定完全一致）
     const legitItems = [
       { title: '全屋瓷砖铺贴（包辅料人工）', spec: '64㎡', price: 5120, okNote: '主合同已签约项目，面积合理' },
-      { title: '90㎡ 全屋建筑垃圾外运清运', spec: '1车', price: 1100, okNote: '物业正规清运凭证项' },
+      { title: '90平 全屋建筑垃圾外运清运', spec: '1车', price: 1100, okNote: '物业正规清运凭证项' },
       didEpoxy
         ? { title: '厨卫环氧彩砂美缝施工', spec: '1项', price: 1650, okNote: '你本局已加装的正规项目' }
         : { title: '全屋水电验收合格节点尾款', spec: '1项', price: 4200, okNote: '按节点验收结算的正规尾款' },
@@ -2043,7 +2046,7 @@ function buildDynamicBillScenario(boss) {
   const demoProfiles = [
     {
       facts: [
-        '户型面积：90㎡ 两室一厅（卫生间约 5㎡）',
+        '户型面积：90平 两室一厅（卫生间约 5㎡）',
         '未做项目：拒绝了客厅双眼皮复杂吊顶',
         '自购项目：全屋柜门五金配件已自购',
         '合同约定：全屋瓷砖铺贴“包辅料包人工”',
@@ -2051,18 +2054,18 @@ function buildDynamicBillScenario(boss) {
       ],
       legit: [
         { title: '全屋瓷砖铺贴（包辅料人工）', spec: '64㎡', price: 5120 },
-        { title: '90㎡ 全屋垃圾正规外运清运', spec: '1车', price: 1100 },
+        { title: '90平 全屋垃圾正规外运清运', spec: '1车', price: 1100 },
         { title: '全屋水电验收合格尾款', spec: '1项', price: 4200 },
       ],
       sneaky: [
         { title: '客厅双眼皮石膏吊顶', spec: '28㎡', price: 3200, roast: '你根本没做双眼皮吊顶！' },
-        { title: '卫生间防水涂刷工程', spec: '68㎡', price: 2850, roast: '90㎡ 房子哪来 68㎡ 卫生间！' },
+        { title: '卫生间防水涂刷工程', spec: '68㎡', price: 2850, roast: '90平 房子哪来 68㎡ 卫生间！' },
         { title: '空鼓瓷砖二次砸拆返工', spec: '3处', price: 1200, roast: '空鼓返工还好意思找业主收钱！' },
       ],
     },
     {
       facts: [
-        '户型面积：90㎡ 两室一厅（厨房+客厅常规面积）',
+        '户型面积：90平 两室一厅（厨房+客厅常规面积）',
         '未做项目：未安装全屋地暖与新风系统',
         '合同约定：全屋瓷砖铺贴“包辅料包人工”',
         '前期验收：强光验墙抓出流坠，约定工长免费补漆',
@@ -2074,14 +2077,14 @@ function buildDynamicBillScenario(boss) {
         { title: '定制柜安装调试尾款', spec: '1项', price: 1800 },
       ],
       sneaky: [
-        { title: '全屋地暖回填找平保护', spec: '90㎡', price: 2600, roast: '你压根没装全屋地暖！' },
-        { title: '全屋实木踢脚线安装', spec: '195米', price: 2340, roast: '90㎡ 房子哪来 195 米踢脚线！' },
+        { title: '全屋地暖回填找平保护', spec: '90平', price: 2600, roast: '你压根没装全屋地暖！' },
+        { title: '全屋实木踢脚线安装', spec: '195米', price: 2340, roast: '90平 房子哪来 195 米踢脚线！' },
         { title: '墙面流坠二次打磨补漆', spec: '1项', price: 980, roast: '刷漆流坠是施工责任，凭啥业主买单！' },
       ],
     },
     {
       facts: [
-        '户型面积：90㎡ 两室一厅（墙面实涂约 220㎡）',
+        '户型面积：90平 两室一厅（墙面实涂约 220㎡）',
         '自购项目：全屋柜门五金与拉手均已业主自购',
         '合同约定：全屋瓷砖铺贴“包辅料包人工”',
         '已做项目：厨卫防霉美缝、垃圾正规清运',
@@ -2089,11 +2092,11 @@ function buildDynamicBillScenario(boss) {
       legit: [
         { title: '全屋瓷砖铺贴（包辅料人工）', spec: '65㎡', price: 5200 },
         { title: '厨卫防霉美缝材料人工', spec: '1项', price: 1680 },
-        { title: '90㎡ 全屋垃圾外运清运', spec: '1车', price: 1100 },
+        { title: '90平 全屋垃圾外运清运', spec: '1车', price: 1100 },
       ],
       sneaky: [
         { title: '全屋柜门五金代购差价', spec: '1批', price: 1180, roast: '五金明明是你自己网购的！' },
-        { title: '全屋墙面乳胶漆涂刷', spec: '480㎡', price: 3800, roast: '90㎡ 墙面虚报 480㎡ 快翻倍了！' },
+        { title: '全屋墙面乳胶漆涂刷', spec: '480㎡', price: 3800, roast: '90平 墙面虚报 480㎡ 快翻倍了！' },
         { title: '瓷砖抹灰贴砖附加人工', spec: '1项', price: 1500, roast: '主项已包辅料人工，纯属拆项重复收费！' },
       ],
     },
@@ -2129,7 +2132,7 @@ function mountBillAudit(container, boss, cb) {
         <div class="mg-ledger-head">
           <div class="mg-ledger-title">
             ${pxImg(BOSS_ART.g07.redPen, 'mg-mini-ico pixel-sprite')}
-            <strong>90㎡ 新房竣工结算单</strong>
+            <strong>90平 新房竣工结算单</strong>
           </div>
           <button id="btn-bill-facts" type="button" class="mg-facts-btn">📋 核对原始清单</button>
         </div>
@@ -2387,7 +2390,7 @@ function mountHardwareInspect(container, boss, cb) {
         <!-- 通关合格交付证书浮层（星露谷像素手账风） -->
         <div id="mg-hd-cert" class="mg-hd-cert hidden">
           <div class="mg-hd-cert-card">
-            <div class="mg-hd-cert-ribbon">★ 90㎡ 新房合格交付证书 ★</div>
+            <div class="mg-hd-cert-ribbon">★ 90平 新房合格交付证书 ★</div>
             <div class="mg-hd-cert-body">
               <p>水电满载试运行 <strong>全部通过</strong></p>
               <p>已拦截并整改 <strong>${targetHazards} 处</strong> 隐蔽安装隐患</p>
